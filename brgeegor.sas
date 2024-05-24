@@ -101,6 +101,7 @@ Do it=1 to maxit while (crit > criteria);
 
   U1 = j( nbeta, 1, 0);
   dvd = j( nbeta, nbeta, 0);
+/*  u1_mean = j(nbeta, 1, 0);*/
   u1sq = j( nbeta, nbeta, 0);
   u1sq_c = j( nbeta, nbeta, 0);
   u1_adj = j( nbeta, 1, 0);
@@ -187,6 +188,8 @@ Do i=1 to n;
   
   dvd =  dvd + D_i*ginv(V_i)*D_i`;
 
+/*  u1_mean = u1_mean + D_i*ginv(V_i)*( Y_i - p_i )/n;*/
+  
   n_obs = n_obs + T_i;
 
 end;               * this ends the loop over each person for B;
@@ -311,8 +314,8 @@ Do i=1 to n;
   U1_adj = U1_adj + U1_adj_i;
 
 /**/
-/*   h_i = D_i`*ginv(dvd)*D_i*ginv(V_i); */
-/*   u1sq_c = u1sq_c + D_i*ginv(V_i)*inv(I((stop) # T_i)-h_i)*( Y_i - p_i )*( Y_i - p_i )`*inv(I((stop) # T_i)-h_i`)*ginv(V_i)*D_i`; */
+   h_i = D_i`*ginv(dvd)*D_i*ginv(V_i); 
+   u1sq_c = u1sq_c + D_i*ginv(V_i)*inv(I((stop) # T_i)-h_i)*( Y_i - p_i )*( Y_i - p_i )`*inv(I((stop) # T_i)-h_i`)*ginv(V_i)*D_i`; 
 /**/
 
 end;               * this ends the loop over each person for B;
@@ -326,12 +329,16 @@ end;               * this ends the loop over each person for B;
 
 end;                       * this ends the loop over each iteration;
 
+/*Cholesky decomposition*/
+/*    vb0 = ginv(root(dvd)) * ginv(root(dvd))`;*/
     vb0 = ginv(dvd);
 
 /*robust variance*/
 	vb = vb0 * u1sq * vb0;
+/*Morel at el. (2003)*/
+    *vb = vb0 * u1sq * vb0 + min(0.5, nbeta/(n-nbeta))*max(1, trace(vb0 * u1sq)/nbeta)*vb0;
 /*Mancl and DeRouen (2001)*/
-    *vb_c = vb0 * u1sq_c * vb0;    *robust variance matrix of beta;
+    vb_c = vb0 * u1sq_c * vb0;    *robust variance matrix of beta;
 
     dvd2 = dvd + U1_adj*U1_adj`;
     u1sq2 = u1sq + U1_adj*U1_adj`;
@@ -340,18 +347,22 @@ end;                       * this ends the loop over each iteration;
       vb2 = vb;
     end;
     else if MGEE=2 then do;
+/*      vb02 = ginv(root(dvd2)) * ginv(root(dvd2))`;*/
       vb02 = ginv(dvd2);
-      vb2 = vb02 * u1sq2 * vb02;
+	  vb2 = vb02 * u1sq2 * vb02;
     end;
 
 
    conv1 = j(nbeta,1,0);
    conv2 = j(nbeta,1,0);
+   conv3 = j(nbeta,1,0);
    estimat1 = j(nbeta,1,.);
    se_est1 = j(nbeta,1,.);
    se_est2 = j(nbeta,1,.);
+   se_est3 = j(nbeta,1,.);
    z1 = j(nbeta,1,.);
    z2 = j(nbeta,1,.);
+   z3 = j(nbeta,1,.);
    p1 = j(nbeta,1,.);
    lower1 = j(nbeta,1,.);
    upper1 = j(nbeta,1,.);
@@ -364,6 +375,12 @@ end;                       * this ends the loop over each iteration;
    p4 = j(nbeta,1,.);
    lower4 = j(nbeta,1,.);
    upper4 = j(nbeta,1,.);
+   p5 = j(nbeta,1,.);
+   lower5 = j(nbeta,1,.);
+   upper5 = j(nbeta,1,.);
+   p6 = j(nbeta,1,.);
+   lower6 = j(nbeta,1,.);
+   upper6 = j(nbeta,1,.);
  
    if crit <= criteria then do;
 /**/
@@ -381,12 +398,23 @@ end;                       * this ends the loop over each iteration;
 	 else do;
        se_est2 = sqrt(vecdiag(vb0));
 	 end;
+/*05apr2024-add-start*/
+     if min(vecdiag(vb_c)) > -1e-8 then do; 
+        conv3 = j(nbeta,1,1); 
+        se_est3 = sqrt(choose(vecdiag(vb_c) > 0, vecdiag(vb_c), 0)); 
+ 	 end; 
+	 else do;
+       se_est3 = sqrt(vecdiag(vb0));
+	 end;
+/*05apr2024-add-end*/
 /**/
 	 estimat1 = beta;
 	 _nozero1 = loc(se_est1>0);
 	 _nozero2 = loc(se_est2>0);
+	 _nozero3 = loc(se_est3>0);
      z1[_nozero1] = beta[_nozero1]/se_est1[_nozero1];    *z-statistics for beta;
      z2[_nozero2] = beta[_nozero2]/se_est2[_nozero2];    *z-statistics for beta;
+     z3[_nozero3] = beta[_nozero3]/se_est3[_nozero3];    *z-statistics for beta;
 /**/
 	 p1 = choose(z1^=., 2 * (1 - cdf("t",abs(z1),N-nrow(beta))), .);
 	 lower1 = beta - tinv(0.975, N-nrow(beta)) * se_est1;
@@ -396,16 +424,24 @@ end;                       * this ends the loop over each iteration;
 	 lower2 = beta - tinv(0.975, N-nrow(beta)) * se_est2;
 	 upper2 = beta + tinv(0.975, N-nrow(beta)) * se_est2;
 /**/
-	 p3 = choose(z1^=., 2 * (1 - cdf("normal",abs(z1))), .);
-	 lower3 = beta - probit(0.975) * se_est1;
-	 upper3 = beta + probit(0.975) * se_est1;
+	 p3 = choose(z3^=., 2 * (1 - cdf("t",abs(z3),N-nrow(beta))), .);
+	 lower3 = beta - tinv(0.975, N-nrow(beta)) * se_est3;
+	 upper3 = beta + tinv(0.975, N-nrow(beta)) * se_est3;
 /**/
-	 p4 = choose(z2^=., 2 * (1 - cdf("normal",abs(z2))), .);
-	 lower4 = beta - probit(0.975) * se_est2;
-	 upper4 = beta + probit(0.975) * se_est2;
+	 p4 = choose(z1^=., 2 * (1 - cdf("normal",abs(z1))), .);
+	 lower4 = beta - probit(0.975) * se_est1;
+	 upper4 = beta + probit(0.975) * se_est1;
+/**/
+	 p5 = choose(z2^=., 2 * (1 - cdf("normal",abs(z2))), .);
+	 lower5 = beta - probit(0.975) * se_est2;
+	 upper5 = beta + probit(0.975) * se_est2;
+/**/
+	 p6 = choose(z3^=., 2 * (1 - cdf("normal",abs(z3))), .);
+	 lower6 = beta - probit(0.975) * se_est3;
+	 upper6 = beta + probit(0.975) * se_est3;
    end;
 
-     return (estimat1||se_est1||se_est2||p1||lower1||upper1||p2||lower2||upper2||p3||lower3||upper3||p4||lower4||upper4||conv1||conv2);
+     return (estimat1||se_est1||se_est2||se_est3||p1||lower1||upper1||p2||lower2||upper2||p3||lower3||upper3||p4||lower4||upper4||p5||lower5||upper5||p6||lower6||upper6||conv1||conv2||conv3);
 
 finish brgeegor;
 
