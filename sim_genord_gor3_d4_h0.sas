@@ -241,10 +241,10 @@
 		mean_cover_t2=mean(cover_t2);
 		median_length_t2=median(length_t2);
 		mean_test_t2=mean(test_t2);
-		mean_cover_z1=median(cover_z1);
+		mean_cover_z1=mean(cover_z1);
 		median_length_z1=median(length_z1);
 		mean_test_z1=mean(test_z1);
-		mean_cover_z2=median(cover_z2);
+		mean_cover_z2=mean(cover_z2);
 		median_length_z2=median(length_z2);
 		mean_test_z2=mean(test_z2);
 		n_conv1=conv1[+, ];
