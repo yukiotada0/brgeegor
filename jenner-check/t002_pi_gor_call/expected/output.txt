@@ -1,0 +1,13 @@
+bivariate joint cell probabilities (rows=time1 cats, cols=time2 cats)
+
+ 0.0776485 0.1533465  0.069005
+ 0.0780097 0.2037419 0.1182484
+ 0.0443418 0.1429116 0.1127466
+
+row sums should reproduce the cumulative pi1 (sanity check)
+
+     0.3
+     0.4
+     0.3
+
+

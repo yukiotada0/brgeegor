@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_pi_gor_call",
+  "source_file": "gen_ordinal_gor3.sas",
+  "source_blob_sha": "128407acd6a0b7f8cefa3d559c16f6328e12f98c",
+  "source_commit": "69f33f664497f8145af8c840b64c227432351ac4",
+  "notes": "PI_GOR() (PROC IML macro computing bivariate joint cell probabilities from two marginal PMFs and a global-odds-ratio association parameter, per Ibrahim & Suliadi 2011) has no in-repo caller -- it's used internally by this file's own JOINT_PI wrapper. This bundle inlines PI_GOR byte-for-byte and calls it directly on two hand-built 3-category marginal PMFs (K=3, matching the repo's own sim driver design) with a log-odds-ratio of 0.5. The output's row sums reproduce the input pi1 exactly, confirming the association-probability math runs correctly. Adapted: macro definition and call kept in one PROC IML block (cross-step STORE MODULE=/LOAD MODULE= is not yet supported); the file's own OPTIONS NODATE NOCENTER PS=1000; line (cosmetic display options) is commented out (OPTIONS mid-PROC-IML is not yet supported); this file's linprog helper and JOINT_PI wrapper (which depends on linprog) are omitted from this bundle -- linprog's CALL LP usage with an omitted optional argument does not yet parse, so JOINT_PI itself can't be exercised through a bundle yet, but PI_GOR (the mathematical core of the association method) can."
+}
