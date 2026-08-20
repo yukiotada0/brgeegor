@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_brgeegor_call",
+  "source_file": "brgeegor.sas",
+  "source_blob_sha": "7fc8aa9a5a47c4351d907dd8481c01828009fc03",
+  "source_commit": "69f33f664497f8145af8c840b64c227432351ac4",
+  "notes": "brgeegor() (PROC IML macro implementing the bias-reduced GEE for a proportional-odds model, Tada & Sato 2024) has no in-repo caller. This bundle inlines the macro body byte-for-byte and calls it on a hand-built 8-subject, 3-timepoint, K=3 ordinal dataset under all four ASSOC (independent/exchangeable) x MGEE (standard/bias-reduced) combinations the repo's own sim_genord_gor3_d4_h0/h1.sas drivers loop over. Adapted: macro definition and call kept in one PROC IML block (cross-step STORE MODULE=/LOAD MODULE= is not yet supported); beta_init sized to match ncol(X)=1 per the macro's own dimension convention."
+}
